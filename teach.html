@@ -7,7 +7,7 @@
 <title>Teach · Worldview</title>
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="teacher.css?v=3.1.39">
-<link rel="stylesheet" href="teach.css?v=3.1.97">
+<link rel="stylesheet" href="teach.css?v=3.1.98">
 </head>
 <body>
 <!-- NAV-253, NAV-254, LES-384, BUS-104 (v3.1.95): one Teach page for anyone signed in.
@@ -30,10 +30,21 @@
       <button type="button" class="linkbtn tc-new" id="newbtn" aria-expanded="false" aria-controls="newbox" hidden>Close</button>
     </div>
     <div class="tc-newbox" id="newbox" hidden>
-    <div class="tc-newways">
-      <a class="tc-way" id="codeway" href="studio.html?new=1&amp;from=teach"><b>Build it with code</b><span>Your own AI writes the lesson from scratch on a computer. Anything you can picture.</span></a>
-      <div class="tc-way on"><b>Describe it</b><span>Say what you want to teach. Worldview writes it in about a minute.</span></div>
+    <div class="tc-newways" role="tablist" aria-label="How to make it">
+      <button type="button" role="tab" class="tc-way on" id="waycode" aria-selected="true" aria-controls="codeform"><b>Build it with code</b><span>Your own AI writes it from scratch, in a terminal on your computer. Anything you can picture.</span></button>
+      <button type="button" role="tab" class="tc-way" id="waydesc" aria-selected="false" aria-controls="descform"><b>Describe it</b><span>Say what you want to teach. Worldview writes it in about a minute.</span></button>
     </div>
+    <!-- v3.1.98 (NAV-257): Build it with code asks a few questions here, makes the project, and opens the terminal on this computer. No trip to Teacher Studio. -->
+    <form class="tc-codeform" id="codeform" autocomplete="off">
+      <label>What's it called?<input id="cname" maxlength="90" required placeholder="For example: The Space Race"></label>
+      <label>Who is it for?<input id="cwho" maxlength="300" placeholder="For example: first-year university students"></label>
+      <label>What should they be able to do or explain afterwards?<textarea id="cgoal" rows="2" maxlength="1500" placeholder="For example: explain why the Moon landing mattered in the Cold War"></textarea></label>
+      <label>Your idea: what should it look and feel like?<textarea id="cidea" rows="3" maxlength="1500" placeholder="For example: a timeline you drag through, with a voice that asks what you'd have decided"></textarea></label>
+      <div class="row"><button type="submit" class="btn tc-go" id="cgo">Create it and open the terminal</button></div>
+      <p class="tc-msg" id="cmsg" role="status"></p>
+      <p class="muted small" id="cnote">Your AI (Claude Code or Codex) starts in a terminal on this computer, already knowing your answers. Worldview Lessons needs to be running.</p>
+    </form>
+    <div id="descform" hidden>
     <div class="tc-ask">
       <textarea id="what" rows="5" maxlength="20000" placeholder="For example: how compound interest works, for first-year students. Ten minutes, with one worked example." aria-label="What you want to teach"></textarea>
       <div class="tc-files" id="files"></div>
@@ -48,6 +59,8 @@
     <p class="tc-msg" id="makemsg" role="alert"></p>
     <p class="muted small">Worldview writes it, you try it as a student, then share it. You can change anything first. Free for now: 3 new lessons a month.</p>
     </div>
+    </div>
+    <div class="tc-started" id="started" role="status" hidden></div>
     <section class="tc-mine" id="mine" hidden><div class="tc-grid2" id="minelist"></div>
       <details class="tc-empties" id="empties" hidden><summary id="emptiesum">Just started</summary><div id="emptylist"></div></details>
     </section>
@@ -89,6 +102,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="places-classes.js?v=3.1.94"></script>
 <script src="lesson-publish.js?v=3.1.72"></script>
-<script src="teach.js?v=3.1.97"></script>
+<script src="teach.js?v=3.1.98"></script>
 </body>
 </html>

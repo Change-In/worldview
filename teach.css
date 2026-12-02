@@ -125,3 +125,15 @@ a.tc-way:hover { border-color:var(--accent); }
 @keyframes tcfade { from { opacity:0; } }
 @keyframes tcup { from { transform:translateY(24px); opacity:.6; } }
 @media (prefers-reduced-motion:reduce) { .tc-sheetwrap, .tc-sheet { animation:none; } }
+/* v3.1.98 (NAV-257): Build it with code asks a few questions here, then opens the terminal. */
+button.tc-way { appearance:none; font:inherit; text-align:left; cursor:pointer; }
+button.tc-way:not(.on):hover { border-color:var(--accent); }
+.tc-codeform { display:grid; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:16px; }
+.tc-codeform[hidden] { display:none; }
+.tc-codeform label { display:grid; gap:6px; font-weight:650; font-size:14.5px; }
+.tc-codeform input, .tc-codeform textarea { font:inherit; font-weight:400; font-size:16px; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:var(--paper); color:var(--ink); resize:vertical; }
+.tc-codeform input:focus-visible, .tc-codeform textarea:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.tc-codeform p { margin:0; }
+.tc-started { display:grid; gap:6px; padding:14px 16px; border-radius:16px; background:var(--accent-100); border:1px solid var(--accent); }
+.tc-started span { font-size:14px; color:var(--ink-soft); }
+.tc-started .row { display:flex; gap:12px; align-items:center; margin-top:4px; }

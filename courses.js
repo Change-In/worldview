@@ -376,7 +376,7 @@ function scrHome() {
   const sortFns = {popular:(a, b) => b.learners - a.learners, new:(a, b) => b.added.localeCompare(a.added), rated:(a, b) => b.rating - a.rating};
   const tint = id => CATS.findIndex(x => x.id === id) % 4;
   const exCard = c => { const cat = CATS.find(x => x.id === c.cat); return `<button type="button" class="ex-card" data-viewcourse="${c.id}"><span class="cov t${tint(c.cat)}" aria-hidden="true">${cat.icon}</span><b>${esc(c.title)}</b><span class="by">${esc(c.by)}</span><span class="st">★ ${c.rating} · ${esc(c.price)}</span></button>`; };
-  const exReal = p => `<a class="ex-card" href="${playLink(p.id)}"><span class="cov real" aria-hidden="true">▶</span><b>${esc(p.title)}</b><span class="by">Real lesson</span><span class="st">${esc(realMeta(p))}</span></a>`;
+  const exReal = p => `<a class="ex-card" href="${playLink(p.id)}"><span class="cov real shot" aria-hidden="true"><iframe data-shot="${esc(p.id)}" sandbox="" tabindex="-1" title=""></iframe><i>▶</i></span><b>${esc(p.title)}</b><span class="by">Real lesson</span><span class="st">${esc(realMeta(p))}</span></a>`;
   function results() {
     const q = S.query.trim().toLowerCase();
     const list = shown().filter(c => (!S.cat || c.cat === S.cat) && (!S.cat || S.sub === 'All' || c.sub === S.sub) && (!q || [c.title, c.by, c.sub, CATS.find(x => x.id === c.cat).name, ...c.chapters.flat()].join(' ').toLowerCase().includes(q))).sort(sortFns[S.sort]);
@@ -559,6 +559,29 @@ function scrHome() {
     if (location.hash === want || (!h && !location.hash)) return;
     try { history.replaceState(history.state, '', location.pathname + location.search + want); } catch (e) {}
   }
+  /* v3.1.98 (NAV-258): a real lesson's card shows the lesson itself. Its published page (worldview_teacher_lesson_get, the same
+     call students use) is drawn still in a sandboxed frame with no scripts; a slides lesson shows its first slide. Only cards on screen load. */
+  const SHOT = new Map(); let shotSeen = null;
+  const shotFiles = (id, r) => read(() => SUPABASE_URL) + '/storage/v1/object/public/lesson-files/' + encodeURIComponent(id) + '/' + (r && r.files_frozen && r.version ? '_v/' + r.version + '/' : '');
+  async function shotFill(f) {
+    const id = f.dataset.shot, db = read(() => backendClient); if (!id || !db) return;
+    if (!SHOT.has(id)) SHOT.set(id, db.rpc('worldview_teacher_lesson_get', {p_lesson: id}).then(({data}) => (Array.isArray(data) ? data[0] : data) || null).catch(() => null));
+    const r = await SHOT.get(id); if (!r || !r.html || !f.isConnected) return;
+    const base = shotFiles(id, r), cov = f.closest('.cov');
+    if (/name=["']worldview-style["']/i.test(r.html)) { const img = new Image(); img.alt = ''; img.onload = () => { f.replaceWith(img); cov.classList.add('drawn'); }; img.src = base + 'slides/01.jpg'; return; }
+    const head = `<base href="${base}"><style>html,body{overflow:hidden!important}</style>`;
+    f.srcdoc = /<head[^>]*>/i.test(r.html) ? r.html.replace(/<head[^>]*>/i, m => m + head) : head + r.html;
+    cov.classList.add('drawn');
+  }
+  function fillShots() {
+    const frames = view.querySelectorAll('iframe[data-shot]:not([srcdoc])'); if (!frames.length) return;
+    const fit = () => view.querySelectorAll('.ex-card .cov.shot').forEach(c => c.style.setProperty('--s', String(c.clientWidth / 640)));
+    fit(); if (!fillShots.ro) { try { fillShots.ro = new ResizeObserver(fit); } catch (e) { addEventListener('resize', fit); } }
+    if (fillShots.ro) view.querySelectorAll('.ex-card .cov.shot').forEach(c => fillShots.ro.observe(c));
+    if (!('IntersectionObserver' in window)) return frames.forEach(shotFill);
+    shotSeen = shotSeen || new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { shotSeen.unobserve(e.target); shotFill(e.target); } }), {rootMargin: '300px'});
+    frames.forEach(f => shotSeen.observe(f));
+  }
   function render() {
     hidePeek();
     if (S.area === 'places') { view.innerHTML = `<div class="cv-wrap">${WP().html()}</div>`; document.body.classList.toggle('cv-sheet-open', !!view.querySelector('.cv-ov')); WP().afterRender(view); syncBar(); if (S.open) setHash(WP().where()); return; }
@@ -568,7 +591,7 @@ function scrHome() {
     document.body.classList.toggle('cv-sheet-open', !!S.sheet);
     view.querySelectorAll('.uv-tl').forEach(el => { const now = el.querySelector('.uv-week.now'); if (now) el.scrollLeft = Math.max(0, now.offsetLeft - el.clientWidth / 2 + now.offsetWidth / 2); });
     view.querySelectorAll('.cv-route[data-start]').forEach(el => { const stop = el.querySelectorAll('.cv-stop')[+el.dataset.start]; if (stop) el.scrollLeft = Math.max(0, stop.offsetLeft - stop.offsetWidth - 16); });
-    syncBar();
+    syncBar(); fillShots();
   }
   function go(scr) { S.scr = scr; S.sheet = null; render(); view.scrollTop = 0; }
 
@@ -697,7 +720,7 @@ function scrHome() {
     if (id === 'cv-make-in') S.make.input = e.target.value;
     if (id === 'cv-q') {
       S.query = e.target.value;
-      const out = view.querySelector('#cv-results'), ppl = view.querySelector('#ex-people'); if (out) out.innerHTML = results(); if (ppl) ppl.innerHTML = peopleRow();
+      const out = view.querySelector('#cv-results'), ppl = view.querySelector('#ex-people'); if (out) { out.innerHTML = results(); fillShots(); } if (ppl) ppl.innerHTML = peopleRow();
     }
     if (id === 'cv-school-q') { S.schoolQuery = e.target.value; const q = S.schoolQuery.trim().toLowerCase(); const out = view.querySelector('#cv-school-list'); if (out) out.innerHTML = schoolList(SCHOOLS.filter(s => !q || s.name.toLowerCase().includes(q))); }
   });

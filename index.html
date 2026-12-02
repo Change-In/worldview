@@ -34,7 +34,7 @@ catch (error) { document.documentElement.dataset.theme = "system"; }
 <script src="lesson-entry-popup.js?v=2.1.71"></script>
 <link rel="stylesheet" href="lesson-folders.css?v=2.1.77">
 <link rel="stylesheet" href="courses.css?v=3.1.95">
-<link rel="stylesheet" href="places.css?v=3.1.94">
+<link rel="stylesheet" href="places.css?v=3.1.98">
 <link rel="stylesheet" href="boot-splash.css?v=3.1.22">
 <link rel="stylesheet" href="map-tools.css?v=3.1.21">
 <script src="lesson-folders.js?v=3.1.13"></script>
@@ -2238,7 +2238,7 @@ catch (error) { document.documentElement.dataset.theme = "system"; }
 "use strict";
 
 /* ================= state ================= */
-const BUILD = "v3.1.97 · Dec 2";
+const BUILD = "v3.1.98 · Dec 2";
 
 // one card per version in the "What's New" page — newest first. Add an entry
 // here whenever BUILD changes so the app can always explain itself.
@@ -2246,6 +2246,7 @@ const SOURCES_PLACEHOLDER = true;
 const SOURCES_PLACEHOLDER_MESSAGE = "Sources is a placeholder and isn’t available yet.";
 
 const VERSIONS = [
+  {tag:"v3.1.98",date:"Dec 2",changes:["Build it with code stays in Teach: answer a few questions (name, who it's for, what they should be able to do, your idea), then your AI starts in a terminal on your computer already knowing your answers. No trip to Teacher Studio.","On a phone it is saved, with a card showing your idea, ready to build on your computer.","On a computer, Edit on a code project opens the terminal again. Teacher Studio is under ⋯.","Explore: lessons people made now show the lesson itself on their card, not a plain ▶."]},
   {tag:"v3.1.97",date:"Dec 2",changes:["Your projects: New project is now the first tile, top left.","Every project has Try, Edit and ⋯ right on its card.","⋯ lets you Publish, Copy the link, Show it on Explore, Unpublish or Delete without opening the project."]},
   {tag:"v3.1.96",date:"Dec 2",changes:["Teach now opens on Your projects: everything you are making, each with a picture of the lesson itself. Lessons built with code show their real first screen.","Tap a project to open it (Teacher Studio for lessons built with code). ▶ Try it plays it as a student sees it.","+ New project: Build it with code (your own AI, on a computer) or Describe it (Worldview writes it).","Empty lessons you only started sit in a closed Just started list at the bottom."]},
   {tag:"v3.1.95",date:"Nov 23",changes:["New Teach tab in the bottom bar, for everyone signed in. Say what you want to teach (type it, talk, or add photos of your notes) and Worldview makes the lesson in about a minute.","Got slides? + Slides (PDF) on the same page. Either way the lesson opens on one calm page: the lesson as a student sees it, Change something, and Share.","Change something: ask in plain words (shorter, simpler words, add an example) and the whole lesson changes. Undo puts it back.","Share: Publish, then copy the link. Anyone with it can take the lesson, no account needed. Show it on Explore, or put it in a course.","Teacher Studio is still there, under More and at the bottom of Teach, for building a lesson as code.","Free for now: 3 new lessons a month per account."]},
@@ -16609,7 +16610,7 @@ window.addEventListener("blur", () => {
 <script src="places-classes.js?v=3.1.94"></script>
 <script src="lesson-publish.js?v=3.1.72"></script>
 <script src="places.js?v=3.1.94"></script>
-<script src="courses.js?v=3.1.95"></script>
+<script src="courses.js?v=3.1.98"></script>
 <!-- NAV-157: lesson map tools; NAV-156: lift the loading screen when Home is ready. -->
 <script src="map-tools.js?v=3.1.21"></script>
 <script src="boot-splash.js?v=3.1.22"></script>

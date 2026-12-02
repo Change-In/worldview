@@ -198,6 +198,82 @@
   $('#make').addEventListener('click', make);
   $('#what').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) make(); });
 
+  /* ---------- BUILD IT WITH CODE (v3.1.98, NAV-257) ----------
+     A few questions here, then the project is made and the Worldview Lessons window opens on this computer: it makes the
+     lesson folder (with the answers in LESSON-NOTES.md, which the AI reads first) and starts Claude Code or Codex in a terminal.
+     On a phone there is no terminal: the project is saved and waits for the computer. */
+  const KIT = 'http://localhost:8195';
+  const onComputer = () => { try { return matchMedia('(pointer: fine)').matches && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); } catch (e) { return false; } };
+  const way = w => { const code = w === 'code'; $('#codeform').hidden = !code; $('#descform').hidden = code; $('#waycode').classList.toggle('on', code); $('#waydesc').classList.toggle('on', !code); $('#waycode').setAttribute('aria-selected', String(code)); $('#waydesc').setAttribute('aria-selected', String(!code)); };
+  $('#waycode').addEventListener('click', () => way('code'));
+  $('#waydesc').addEventListener('click', () => way('desc'));
+  if (!onComputer()) $('#cgo').textContent = 'Create it', $('#cnote').textContent = 'On a phone it is saved here. Open Teach on your computer (with Worldview Lessons running) and tap Edit: your AI starts in a terminal, already knowing your answers.';
+  // Open the Worldview Lessons window for a project. Call it straight from a tap, or the browser blocks the window.
+  function openTerminal(id, win) {
+    const url = KIT + '/edit?w=' + encodeURIComponent(id), left = Math.max(0, (screen.availWidth || 1200) - 500);
+    const w = win || window.open('', 'wvedit-' + id, 'popup=yes,width=480,height=680,left=' + left + ',top=60');
+    if (!w) { toast('Your browser blocked the window. Allow pop-ups for this site, then tap again.'); return false; }
+    try { w.location.href = url; } catch (e) {}
+    return true;
+  }
+  const starterFor = (t, b) => {
+    const e = s => esc(s).replace(/--/g, '-');
+    return `<!-- WORLDVIEW-STARTER: replace this whole page with the lesson. -->
+<!-- The teacher's plan (also in LESSON-NOTES.md). Who it's for: ${e(b.who)}. Afterwards they can: ${e(b.goal)}. The idea: ${e(b.idea)} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${e(t)}</title>
+<style>
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:28px; box-sizing:border-box; font:17px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif; background:#16120e; color:#f4ece0; }
+  main { max-width:34ch; }
+  .k { font-size:12px; letter-spacing:.18em; text-transform:uppercase; color:#e2895a; margin:0 0 10px; }
+  h1 { font:400 40px/1.1 Georgia,serif; margin:0 0 14px; }
+  p { margin:0 0 10px; color:#cbbfae; }
+</style>
+</head>
+<body>
+<main>
+  <p class="k">Being built</p>
+  <h1>${e(t)}</h1>
+  ${b.idea ? `<p>${e(b.idea)}</p>` : ''}
+  ${b.who ? `<p>For ${e(b.who)}.</p>` : ''}
+</main>
+</body>
+</html>
+`;
+  };
+  let started = null;
+  $('#codeform').addEventListener('submit', async e => {
+    e.preventDefault();
+    const t = $('#cname').value.trim().replace(/[<>`"\\]/g, '').slice(0, 90); if (!t) return $('#cname').focus();
+    const brief = {who: $('#cwho').value.trim(), goal: $('#cgoal').value.trim(), idea: $('#cidea').value.trim(), at: new Date().toISOString()};
+    const comp = onComputer(), win = comp ? window.open('', '_blank', 'popup=yes,width=480,height=680,left=' + Math.max(0, (screen.availWidth || 1200) - 500) + ',top=60') : null;
+    $('#cgo').disabled = true; $('#cmsg').className = 'tc-msg ok'; $('#cmsg').textContent = 'Making it…';
+    const {data, error} = await db.from(T).insert({title: t, html: starterFor(t, brief), note: {brief, made: 'code'}}).select('id').single();
+    $('#cgo').disabled = false;
+    if (error || !data) { if (win) win.close(); $('#cmsg').className = 'tc-msg'; $('#cmsg').textContent = /lesson_limit/.test(error && error.message || '') ? 'You have 50 lessons. Delete one first.' : 'Couldn\'t make it. Check the internet connection and try again.'; return; }
+    if (comp) openTerminal(data.id, win);
+    $('#codeform').reset(); $('#cmsg').textContent = ''; openNew(false);
+    started = {id: data.id, title: t, comp};
+    await renderMine();
+    scrollTo({top: 0, behavior: 'smooth'});
+  });
+  function startedCard() {
+    const box = $('#started'); if (!box) return;
+    if (!started) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = started.comp
+      ? `<b>${esc(started.title)} is ready.</b><span>A small Worldview Lessons window opened, then your AI starts in a terminal. Type your ideas there. Nothing opened? Start Worldview Lessons from your Desktop, then tap Open the terminal.</span><div class="row"><button type="button" class="btn small" data-term="${esc(started.id)}">Open the terminal</button><button type="button" class="linkbtn" data-hide="1">OK</button></div>`
+      : `<b>${esc(started.title)} is saved.</b><span>Building happens on your computer: open Teach there and tap Edit on it. Your AI starts already knowing your answers.</span><div class="row"><button type="button" class="linkbtn" data-hide="1">OK</button></div>`;
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-term]'); if (t) { e.preventDefault(); openTerminal(t.dataset.term); return; }
+    if (e.target.closest('#started [data-hide]')) { started = null; startedCard(); }
+  });
+
   /* ---------- YOUR PROJECTS (v3.1.96, NAV-255) ----------
      Every lesson and experiment this account owns, newest first, each with a look at the lesson itself:
      the first slide for slides lessons, the lesson page drawn still (no scripts) for lessons built as code.
@@ -225,7 +301,7 @@
     const {data, error} = await db.from(T).select('id,title,shared,listed,note,updated_at,kind,html').eq('owner_id', user.id).order('updated_at', {ascending: false}).limit(60);
     const all = (data || []).filter(r => r && r.id);
     const isSlides = r => !!(r.note && r.note.format === 'slides-v1');
-    const isEmpty = r => !isSlides(r) && r.kind !== 'experiment' && String(r.html || '').length < 2600; // the starter page Studio makes
+    const isEmpty = r => !isSlides(r) && r.kind !== 'experiment' && !(r.note && r.note.brief) && String(r.html || '').length < 2600; // the starter page Studio makes
     mineRows = all.filter(r => !isEmpty(r));
     const empties = all.filter(isEmpty);
     if (!all.length) { // nothing yet: the New project box is the page
@@ -243,7 +319,7 @@
       return `<article class="tc-proj${slides ? ' slides' : ''}">
         <a class="tc-thumb" href="${href}" aria-label="Open ${esc(r.title)}">${look}<span class="tc-how${slides ? '' : ' code'}">${how}</span></a>
         <div class="tc-projt"><a href="${href}"><b>${esc(r.title)}</b></a><em>${r.shared ? '<i class="pub">Published</i> · ' : ''}${day(r.updated_at)}</em></div>
-        <div class="tc-acts"><a class="tc-try" href="play.html?l=${encodeURIComponent(r.id)}&amp;preview=1" aria-label="Try ${esc(r.title)} as a student">▶ Try</a><a class="tc-try" href="${href}" aria-label="Edit ${esc(r.title)}">Edit</a><button type="button" class="tc-try tc-dots" data-menu="${esc(r.id)}" aria-label="More for ${esc(r.title)}">⋯</button></div>
+        <div class="tc-acts"><a class="tc-try" href="play.html?l=${encodeURIComponent(r.id)}&amp;preview=1" aria-label="Try ${esc(r.title)} as a student">▶ Try</a><a class="tc-try" href="${href}"${!slides && onComputer() ? ` data-term="${esc(r.id)}"` : ''} aria-label="Edit ${esc(r.title)}">Edit</a><button type="button" class="tc-try tc-dots" data-menu="${esc(r.id)}" aria-label="More for ${esc(r.title)}">⋯</button></div>
       </article>`;
     }).join('');
     $('#minelist').insertAdjacentHTML('afterbegin', '<article class="tc-proj"><button type="button" class="tc-thumb tc-newtile" id="newtile"><span class="plus" aria-hidden="true">+</span><b>New project</b></button></article>');
@@ -251,7 +327,7 @@
     $('#empties').hidden = !empties.length;
     $('#emptiesum').textContent = 'Just started (' + empties.length + ')';
     $('#emptylist').innerHTML = empties.map(r => `<a class="tc-row" href="studio.html?from=teach&amp;l=${encodeURIComponent(r.id)}"><span class="grow"><b>${esc(r.title)}</b><em>${day(r.updated_at)}</em></span><span aria-hidden="true">›</span></a>`).join('');
-    watchThumbs();
+    watchThumbs(); startedCard();
   }
 
   /* ⋯ on a project (v3.1.97, NAV-256): share it (publish, copy the link, show it on Explore) or delete it, without opening it. */
@@ -267,7 +343,8 @@
         <button type="button" data-a="unpub">Unpublish <span>the link stops working; results are kept</span></button>`
       : `<button type="button" data-a="publish" class="main">Publish <span>then share the link${exp ? '' : ' or show it on Explore'}</span></button>`}
       <a href="play.html?l=${encodeURIComponent(r.id)}&amp;preview=1">▶ Try it as a student</a>
-      <a href="${editHref}">Edit${slides ? '' : ' in Teacher Studio'}</a>
+      ${!slides && onComputer() ? `<button type="button" data-term="${esc(r.id)}">Open the terminal <span>your AI picks up where it left off</span></button>` : ''}
+      <a href="${editHref}">${slides ? 'Edit' : 'Teacher Studio'}</a>
       <button type="button" data-a="del" class="danger">Delete</button>
       <p class="tc-msg" id="sheetmsg" role="status"></p>
       <button type="button" data-a="close" class="close">Close</button></div>`;
