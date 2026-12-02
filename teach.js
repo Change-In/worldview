@@ -204,9 +204,17 @@
      On a phone there is no terminal: the project is saved and waits for the computer. */
   const KIT = 'http://localhost:8195';
   const onComputer = () => { try { return matchMedia('(pointer: fine)').matches && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); } catch (e) { return false; } };
-  const way = w => { const code = w === 'code'; $('#codeform').hidden = !code; $('#descform').hidden = code; $('#waycode').classList.toggle('on', code); $('#waydesc').classList.toggle('on', !code); $('#waycode').setAttribute('aria-selected', String(code)); $('#waydesc').setAttribute('aria-selected', String(!code)); };
-  $('#waycode').addEventListener('click', () => way('code'));
-  $('#waydesc').addEventListener('click', () => way('desc'));
+  /* v3.1.99 (NAV-259): four ways to start. Code: the questions and the terminal. Slides: the PDF goes to the slides page.
+     Notes or photos: upload them, words optional. Describe it: words (or talk). Notes and Describe share the same box and make(). */
+  const PLACEHOLDER = {"notes":"Anything to add? For example: who it is for, how long it should take, what to leave out.","desc":"For example: how compound interest works, for first-year students. Ten minutes, with one worked example."};
+  const way = w => {
+    document.querySelectorAll('.tc-way[data-way]').forEach(b => { const on = b.dataset.way === w; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    $('#codeform').hidden = w !== 'code'; $('#slidesform').hidden = w !== 'slides'; $('#descform').hidden = !(w === 'notes' || w === 'desc');
+    $('#descform').dataset.mode = w;
+    if (PLACEHOLDER[w]) $('#what').placeholder = PLACEHOLDER[w];
+    $('#what').setAttribute('aria-label', w === 'notes' ? 'Anything to add' : 'What you want to teach');
+  };
+  document.querySelectorAll('.tc-way[data-way]').forEach(b => b.addEventListener('click', () => way(b.dataset.way)));
   if (!onComputer()) $('#cgo').textContent = 'Create it', $('#cnote').textContent = 'On a phone it is saved here. Open Teach on your computer (with Worldview Lessons running) and tap Edit: your AI starts in a terminal, already knowing your answers.';
   // Open the Worldview Lessons window for a project. Call it straight from a tap, or the browser blocks the window.
   function openTerminal(id, win) {

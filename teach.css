@@ -137,3 +137,16 @@ button.tc-way:not(.on):hover { border-color:var(--accent); }
 .tc-started { display:grid; gap:6px; padding:14px 16px; border-radius:16px; background:var(--accent-100); border:1px solid var(--accent); }
 .tc-started span { font-size:14px; color:var(--ink-soft); }
 .tc-started .row { display:flex; gap:12px; align-items:center; margin-top:4px; }
+/* v3.1.99 (NAV-259): four ways to start; each shows only what it needs. */
+.tc-newways { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+@media (min-width:900px) { .tc-newways { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+.tc-slidesform { display:grid; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:16px; }
+.tc-slidesform[hidden] { display:none; }
+.tc-slidesform p { margin:0; }
+.tc-slidesform .btn { text-decoration:none; display:inline-flex; align-items:center; }
+#descform[data-mode="desc"] #pickbtn { display:none; }
+#descform[data-mode="notes"] #talk { display:none !important; }
+#descform[data-mode="notes"] .tc-adds { order:-2; } #descform[data-mode="notes"] #files { order:-1; }
+#descform[data-mode="notes"] .tc-ask { display:flex; flex-direction:column; }
+#descform[data-mode="notes"] #pickbtn { min-height:48px; padding:10px 18px; font-size:15px; background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+#descform[data-mode="notes"] #what { min-height:72px; }
