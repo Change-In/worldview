@@ -100,3 +100,28 @@ a.tc-way:hover { border-color:var(--accent); }
 .tc-morelist #del { color:var(--warn); }
 .tc-morelist p { margin:8px 0 0; }
 @media (max-width:899px) { .tc-preview .phone iframe { height:56vh; min-height:360px; } }
+/* v3.1.97 (NAV-256): New project as the first tile; Try · Edit · ⋯ on every card; the ⋯ sheet. */
+.tc-new { min-height:40px; font-size:15px; margin-bottom:8px; }
+.tc-newtile { appearance:none; width:100%; cursor:pointer; display:grid; place-content:center; justify-items:center; gap:8px; border:2px dashed var(--line); background:transparent; box-shadow:none; color:var(--ink); font:inherit; }
+.tc-newtile .plus { width:52px; height:52px; border-radius:50%; display:grid; place-items:center; background:var(--accent); color:var(--on-accent); font-size:30px; line-height:1; font-weight:500; }
+.tc-newtile b { font-size:15px; }
+.tc-newtile:hover { border-color:var(--accent); }
+.tc-acts { display:flex; gap:6px; flex-wrap:wrap; }
+.tc-acts .tc-try { margin:0; padding:4px 11px; }
+.tc-dots { appearance:none; cursor:pointer; font:inherit; font-size:15px; letter-spacing:.06em; }
+.tc-sheetwrap { position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.45); display:flex; align-items:flex-end; justify-content:center; animation:tcfade .15s ease; }
+.tc-sheet { width:min(520px, 100%); max-height:88vh; overflow:auto; background:var(--card); color:var(--ink); border-radius:20px 20px 0 0; padding:16px 16px calc(env(safe-area-inset-bottom, 0px) + 14px); display:grid; gap:2px; animation:tcup .18s ease; }
+@media (min-width:640px) { .tc-sheetwrap { align-items:center; } .tc-sheet { border-radius:20px; } }
+.tc-sheett { font:400 21px/1.2 Georgia, "Times New Roman", serif; margin:2px 2px 8px; }
+.tc-sheet > button, .tc-sheet > a, .tc-sheetrow { appearance:none; border:0; border-top:1px solid var(--line); background:none; text-align:left; padding:12px 4px; color:var(--ink); font:inherit; font-weight:650; font-size:15px; text-decoration:none; cursor:pointer; display:grid; gap:1px; min-height:48px; align-content:center; }
+.tc-sheet > button span { font-weight:500; font-size:13px; color:var(--ink-soft); }
+.tc-sheet > button.main { color:var(--accent-700); }
+.tc-sheet > button.danger { color:var(--warn); }
+.tc-sheet > button.close { border:1px solid var(--line); border-radius:14px; text-align:center; margin-top:8px; justify-content:center; }
+.tc-sheet > button[disabled] { opacity:.5; }
+.tc-sheetrow { display:flex; align-items:center; gap:10px; }
+.tc-sheetrow input { width:20px; height:20px; }
+.tc-sheet .tc-msg { padding:6px 4px 0; }
+@keyframes tcfade { from { opacity:0; } }
+@keyframes tcup { from { transform:translateY(24px); opacity:.6; } }
+@media (prefers-reduced-motion:reduce) { .tc-sheetwrap, .tc-sheet { animation:none; } }

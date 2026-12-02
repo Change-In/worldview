@@ -202,8 +202,8 @@
      Every lesson and experiment this account owns, newest first, each with a look at the lesson itself:
      the first slide for slides lessons, the lesson page drawn still (no scripts) for lessons built as code.
      Lessons that are still the empty starter page sit in a closed "Just started" list at the bottom. */
-  const openNew = (on = true) => { $('#newbox').hidden = !on; $('#newbtn').setAttribute('aria-expanded', String(on)); $('#newbtn').textContent = on ? 'Close' : '+ New project'; };
-  $('#newbtn').addEventListener('click', () => openNew($('#newbox').hidden));
+  const openNew = (on = true) => { $('#newbox').hidden = !on; $('#newbtn').hidden = !on || !mineRows.length; $('#newbtn').setAttribute('aria-expanded', String(on)); };
+  $('#newbtn').addEventListener('click', () => openNew(false));
   const day = d => { try { return new Date(d).toLocaleDateString(undefined, {month: 'short', day: 'numeric'}); } catch (e) { return ''; } };
   function stillHTML(r) { // the lesson page as a picture: its own markup and styles, its files from its folder, no scripts
     let h = String(r.html || '');
@@ -222,14 +222,14 @@
   }
   let mineRows = [];
   async function renderMine() {
-    const {data, error} = await db.from(T).select('id,title,shared,note,updated_at,kind,html').eq('owner_id', user.id).order('updated_at', {ascending: false}).limit(60);
+    const {data, error} = await db.from(T).select('id,title,shared,listed,note,updated_at,kind,html').eq('owner_id', user.id).order('updated_at', {ascending: false}).limit(60);
     const all = (data || []).filter(r => r && r.id);
     const isSlides = r => !!(r.note && r.note.format === 'slides-v1');
     const isEmpty = r => !isSlides(r) && r.kind !== 'experiment' && String(r.html || '').length < 2600; // the starter page Studio makes
     mineRows = all.filter(r => !isEmpty(r));
     const empties = all.filter(isEmpty);
     if (!all.length) { // nothing yet: the New project box is the page
-      $('#h1').textContent = error ? 'Your projects' : 'What do you want to teach?'; $('#newbtn').hidden = !error; openNew(true);
+      $('#h1').textContent = error ? 'Your projects' : 'What do you want to teach?'; openNew(true);
       return;
     }
     $('#mine').hidden = false;
@@ -243,14 +243,72 @@
       return `<article class="tc-proj${slides ? ' slides' : ''}">
         <a class="tc-thumb" href="${href}" aria-label="Open ${esc(r.title)}">${look}<span class="tc-how${slides ? '' : ' code'}">${how}</span></a>
         <div class="tc-projt"><a href="${href}"><b>${esc(r.title)}</b></a><em>${r.shared ? '<i class="pub">Published</i> · ' : ''}${day(r.updated_at)}</em></div>
-        <a class="tc-try" href="play.html?l=${encodeURIComponent(r.id)}&amp;preview=1" aria-label="Try ${esc(r.title)} as a student">▶ Try it</a>
+        <div class="tc-acts"><a class="tc-try" href="play.html?l=${encodeURIComponent(r.id)}&amp;preview=1" aria-label="Try ${esc(r.title)} as a student">▶ Try</a><a class="tc-try" href="${href}" aria-label="Edit ${esc(r.title)}">Edit</a><button type="button" class="tc-try tc-dots" data-menu="${esc(r.id)}" aria-label="More for ${esc(r.title)}">⋯</button></div>
       </article>`;
     }).join('');
+    $('#minelist').insertAdjacentHTML('afterbegin', '<article class="tc-proj"><button type="button" class="tc-thumb tc-newtile" id="newtile"><span class="plus" aria-hidden="true">+</span><b>New project</b></button></article>');
+    $('#newtile').addEventListener('click', () => { openNew(true); $('#newbox').scrollIntoView({behavior: 'smooth', block: 'start'}); });
     $('#empties').hidden = !empties.length;
     $('#emptiesum').textContent = 'Just started (' + empties.length + ')';
     $('#emptylist').innerHTML = empties.map(r => `<a class="tc-row" href="studio.html?from=teach&amp;l=${encodeURIComponent(r.id)}"><span class="grow"><b>${esc(r.title)}</b><em>${day(r.updated_at)}</em></span><span aria-hidden="true">›</span></a>`).join('');
     watchThumbs();
   }
+
+  /* ⋯ on a project (v3.1.97, NAV-256): share it (publish, copy the link, show it on Explore) or delete it, without opening it. */
+  function menuFor(id) {
+    const r = mineRows.find(x => x.id === id); if (!r) return;
+    const exp = r.kind === 'experiment', slides = !!(r.note && r.note.format === 'slides-v1');
+    const editHref = (slides ? 'teach.html?l=' : 'studio.html?from=teach&amp;l=') + encodeURIComponent(r.id);
+    const sh = document.createElement('div'); sh.className = 'tc-sheetwrap';
+    const body = () => `<div class="tc-sheet" role="dialog" aria-modal="true" aria-label="${esc(r.title)}"><b class="tc-sheett">${esc(r.title)}</b>
+      ${r.shared ? `<button type="button" data-a="copy" class="main">Copy the link <span>anyone with it can take it, no account needed</span></button>
+        ${exp ? '' : `<label class="tc-sheetrow"><input type="checkbox" data-a="listed"${r.listed ? ' checked' : ''}> Show it on Explore</label>`}
+        <button type="button" data-a="publish">Publish again <span>students get what you have now</span></button>
+        <button type="button" data-a="unpub">Unpublish <span>the link stops working; results are kept</span></button>`
+      : `<button type="button" data-a="publish" class="main">Publish <span>then share the link${exp ? '' : ' or show it on Explore'}</span></button>`}
+      <a href="play.html?l=${encodeURIComponent(r.id)}&amp;preview=1">▶ Try it as a student</a>
+      <a href="${editHref}">Edit${slides ? '' : ' in Teacher Studio'}</a>
+      <button type="button" data-a="del" class="danger">Delete</button>
+      <p class="tc-msg" id="sheetmsg" role="status"></p>
+      <button type="button" data-a="close" class="close">Close</button></div>`;
+    sh.innerHTML = body(); document.body.appendChild(sh);
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    const close = () => { sh.remove(); document.removeEventListener('keydown', onKey); };
+    const msg = (t, ok) => { const m = sh.querySelector('#sheetmsg'); m.className = 'tc-msg' + (ok ? ' ok' : ''); m.textContent = t; };
+    document.addEventListener('keydown', onKey);
+    let sure = false;
+    sh.addEventListener('click', async e => {
+      if (e.target === sh) return close();
+      const b = e.target.closest('button[data-a]'); if (!b) return;
+      const a = b.dataset.a;
+      if (a === 'close') return close();
+      if (a === 'copy') { try { await navigator.clipboard.writeText(playLink(r.id)); msg('Link copied.', true); } catch (x) { msg(playLink(r.id), true); } return; }
+      if (a === 'del') {
+        if (!sure) { sure = true; b.textContent = 'Tap again to delete it for good'; return; }
+        const {error} = await db.from(T).delete().eq('id', r.id); if (error) return msg('Couldn\'t delete it. Try again.');
+        close(); toast('Deleted.'); return renderMine();
+      }
+      if (a === 'unpub') { if (!(await PB.setShared(db, r.id, false))) return msg('Couldn\'t unpublish it. Try again.'); r.shared = false; sh.innerHTML = body(); renderMine(); return msg('Unpublished. The link no longer opens it.', true); }
+      if (a === 'publish') {
+        b.disabled = true; msg('Publishing…', true);
+        try {
+          const html = slides ? await PB.ensureSlidesStyle(db, r.id) : (await db.from(T).select('html').eq('id', r.id).single()).data.html;
+          let last = null; try { last = await PB.latestRelease(db, r.id); } catch (x) {}
+          const res = await PB.publish({db, id: r.id, shared: r.shared, html, latest: last, setShared: v => PB.setShared(db, r.id, v), onProgress: t => msg(t, true)});
+          if (res.cancelled) throw new Error('Couldn\'t publish it. Check the internet connection and try again.');
+          r.shared = true; sh.innerHTML = body(); renderMine(); msg('Published' + (res.version ? ' as version ' + res.version : '') + '. Copy the link to share it.', true);
+        } catch (x) { b.disabled = false; msg(x.message || String(x)); }
+      }
+    });
+    sh.addEventListener('change', async e => {
+      if (e.target.dataset.a !== 'listed') return;
+      const on = e.target.checked, {error} = await db.from(T).update({listed: on}).eq('id', r.id);
+      if (error) { e.target.checked = !on; return msg('Couldn\'t change that. Try again.'); }
+      r.listed = on; msg(on ? 'It shows on Explore now.' : 'Taken off Explore.', true);
+    });
+    sh.querySelector('button').focus();
+  }
+  $('#minelist').addEventListener('click', e => { const b = e.target.closest('[data-menu]'); if (b) menuFor(b.dataset.menu); });
 
   /* ---------- THE LESSON ---------- */
   async function preview() {
