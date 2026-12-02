@@ -7,7 +7,7 @@
 <title>Teach · Worldview</title>
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="teacher.css?v=3.1.39">
-<link rel="stylesheet" href="teach.css?v=3.1.95">
+<link rel="stylesheet" href="teach.css?v=3.1.96">
 </head>
 <body>
 <!-- NAV-253, NAV-254, LES-384, BUS-104 (v3.1.95): one Teach page for anyone signed in.
@@ -23,9 +23,17 @@
   </div>
   <p class="muted" id="loading">Loading…</p>
 
-  <!-- START -->
+  <!-- START (v3.1.96, NAV-255): Your projects first, each with a live look at the lesson; New project opens the describe-it box. -->
   <section id="startview" hidden>
-    <h1 class="tc-h1">What do you want to teach?</h1>
+    <div class="tc-projhead">
+      <h1 class="tc-h1" id="h1">Your projects</h1>
+      <button type="button" class="btn tc-new" id="newbtn" aria-expanded="false" aria-controls="newbox">+ New project</button>
+    </div>
+    <div class="tc-newbox" id="newbox" hidden>
+    <div class="tc-newways">
+      <a class="tc-way" id="codeway" href="studio.html?new=1&amp;from=teach"><b>Build it with code</b><span>Your own AI writes the lesson from scratch on a computer. Anything you can picture.</span></a>
+      <div class="tc-way on"><b>Describe it</b><span>Say what you want to teach. Worldview writes it in about a minute.</span></div>
+    </div>
     <div class="tc-ask">
       <textarea id="what" rows="5" maxlength="20000" placeholder="For example: how compound interest works, for first-year students. Ten minutes, with one worked example." aria-label="What you want to teach"></textarea>
       <div class="tc-files" id="files"></div>
@@ -39,9 +47,10 @@
     <div class="tc-prog" id="prog" hidden><div class="bar"><i id="progbar"></i></div><p id="progt"></p><p class="muted small">Keep this page open. It takes about a minute.</p></div>
     <p class="tc-msg" id="makemsg" role="alert"></p>
     <p class="muted small">Worldview writes it, you try it as a student, then share it. You can change anything first. Free for now: 3 new lessons a month.</p>
-
-    <section class="tc-mine" id="mine" hidden><h2>Your lessons</h2><div id="minelist"></div></section>
-    <p class="muted small tc-adv">Advanced: <a href="studio.html?from=teach">Teacher Studio</a> builds a lesson as code with your own AI on a computer.</p>
+    </div>
+    <section class="tc-mine" id="mine" hidden><div class="tc-grid2" id="minelist"></div>
+      <details class="tc-empties" id="empties" hidden><summary id="emptiesum">Just started</summary><div id="emptylist"></div></details>
+    </section>
   </section>
 
   <!-- THE LESSON -->
@@ -80,6 +89,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="places-classes.js?v=3.1.94"></script>
 <script src="lesson-publish.js?v=3.1.72"></script>
-<script src="teach.js?v=3.1.95"></script>
+<script src="teach.js?v=3.1.96"></script>
 </body>
 </html>

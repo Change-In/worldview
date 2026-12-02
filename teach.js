@@ -198,16 +198,58 @@
   $('#make').addEventListener('click', make);
   $('#what').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) make(); });
 
+  /* ---------- YOUR PROJECTS (v3.1.96, NAV-255) ----------
+     Every lesson and experiment this account owns, newest first, each with a look at the lesson itself:
+     the first slide for slides lessons, the lesson page drawn still (no scripts) for lessons built as code.
+     Lessons that are still the empty starter page sit in a closed "Just started" list at the bottom. */
+  const openNew = (on = true) => { $('#newbox').hidden = !on; $('#newbtn').setAttribute('aria-expanded', String(on)); $('#newbtn').textContent = on ? 'Close' : '+ New project'; };
+  $('#newbtn').addEventListener('click', () => openNew($('#newbox').hidden));
+  const day = d => { try { return new Date(d).toLocaleDateString(undefined, {month: 'short', day: 'numeric'}); } catch (e) { return ''; } };
+  function stillHTML(r) { // the lesson page as a picture: its own markup and styles, its files from its folder, no scripts
+    let h = String(r.html || '');
+    const base = `<base href="${FILES + encodeURIComponent(r.id)}/"><style>html,body{overflow:hidden!important}</style>`;
+    return /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, m => m + base) : base + h;
+  }
+  let thumbsSeen = null;
+  function watchThumbs() {
+    const grid = $('#minelist');
+    const fit = () => { const t = grid.querySelector('.tc-thumb'); if (t) grid.style.setProperty('--s', String(t.clientWidth / 390)); };
+    fit(); try { new ResizeObserver(fit).observe(grid); } catch (e) { addEventListener('resize', fit); }
+    const load = f => { const r = mineRows.find(x => x.id === f.dataset.id); if (r && !f.srcdoc) f.srcdoc = stillHTML(r); };
+    if (!('IntersectionObserver' in window)) return grid.querySelectorAll('iframe[data-id]').forEach(load);
+    thumbsSeen = thumbsSeen || new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { load(e.target); thumbsSeen.unobserve(e.target); } }), {rootMargin: '200px'});
+    grid.querySelectorAll('iframe[data-id]').forEach(f => thumbsSeen.observe(f));
+  }
+  let mineRows = [];
   async function renderMine() {
-    const {data} = await db.from(T).select('id,title,shared,note,updated_at,kind').eq('owner_id', user.id).order('updated_at', {ascending: false}).limit(40);
-    const rows = (data || []).filter(r => r.kind !== 'experiment');
-    if (!rows.length) return;
+    const {data, error} = await db.from(T).select('id,title,shared,note,updated_at,kind,html').eq('owner_id', user.id).order('updated_at', {ascending: false}).limit(60);
+    const all = (data || []).filter(r => r && r.id);
+    const isSlides = r => !!(r.note && r.note.format === 'slides-v1');
+    const isEmpty = r => !isSlides(r) && r.kind !== 'experiment' && String(r.html || '').length < 2600; // the starter page Studio makes
+    mineRows = all.filter(r => !isEmpty(r));
+    const empties = all.filter(isEmpty);
+    if (!all.length) { // nothing yet: the New project box is the page
+      $('#h1').textContent = error ? 'Your projects' : 'What do you want to teach?'; $('#newbtn').hidden = !error; openNew(true);
+      return;
+    }
     $('#mine').hidden = false;
-    $('#minelist').innerHTML = rows.map(r => {
-      const slides = r.note && r.note.format === 'slides-v1';
+    $('#minelist').innerHTML = mineRows.map(r => {
+      const slides = isSlides(r), exp = r.kind === 'experiment';
       const href = slides ? 'teach.html?l=' + encodeURIComponent(r.id) : 'studio.html?from=teach&l=' + encodeURIComponent(r.id);
-      return `<a class="tc-row" href="${href}">${slides ? `<img src="${FILES + esc(r.id)}/slides/01.jpg" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph'}))">` : '<span class="ph"></span>'}<span class="grow"><b>${esc(r.title)}</b><em>${r.shared ? 'Published' : 'Draft'}${slides ? '' : ' · Teacher Studio'}</em></span><span aria-hidden="true">›</span></a>`;
+      const how = exp ? 'Experiment' : slides ? (r.note.made === 'described' ? 'Described' : 'From slides') : 'Built with code';
+      const look = slides
+        ? `<img src="${FILES + esc(r.id)}/slides/01.jpg" alt="" loading="lazy" onerror="this.remove()">`
+        : `<iframe data-id="${esc(r.id)}" sandbox="" tabindex="-1" aria-hidden="true" loading="lazy" title=""></iframe>`;
+      return `<article class="tc-proj${slides ? ' slides' : ''}">
+        <a class="tc-thumb" href="${href}" aria-label="Open ${esc(r.title)}">${look}<span class="tc-how${slides ? '' : ' code'}">${how}</span></a>
+        <div class="tc-projt"><a href="${href}"><b>${esc(r.title)}</b></a><em>${r.shared ? '<i class="pub">Published</i> · ' : ''}${day(r.updated_at)}</em></div>
+        <a class="tc-try" href="play.html?l=${encodeURIComponent(r.id)}&amp;preview=1" aria-label="Try ${esc(r.title)} as a student">▶ Try it</a>
+      </article>`;
     }).join('');
+    $('#empties').hidden = !empties.length;
+    $('#emptiesum').textContent = 'Just started (' + empties.length + ')';
+    $('#emptylist').innerHTML = empties.map(r => `<a class="tc-row" href="studio.html?from=teach&amp;l=${encodeURIComponent(r.id)}"><span class="grow"><b>${esc(r.title)}</b><em>${day(r.updated_at)}</em></span><span aria-hidden="true">›</span></a>`).join('');
+    watchThumbs();
   }
 
   /* ---------- THE LESSON ---------- */
@@ -336,14 +378,14 @@
   }
   async function openLesson() {
     const {data: r} = await db.from(T).select('id,title,shared,listed,note').eq('id', LID).maybeSingle();
-    if (!r) { show('startview'); $('#makemsg').textContent = 'That lesson isn\'t yours or no longer exists.'; return renderMine(); }
+    if (!r) { show('startview'); openNew(true); $('#makemsg').textContent = 'That lesson isn\'t yours or no longer exists.'; return renderMine(); }
     row = r;
     if (!(row.note && row.note.format === 'slides-v1')) { location.replace('studio.html?from=teach&l=' + encodeURIComponent(row.id)); return; }
     L = await readLessonFile(row.id);
     if (!L) {
       // made from slides and never finished: the slides page picks it up. Made from words: say so here, with a way out.
       if (!(row.note && row.note.made === 'described')) { location.replace('slides.html?from=teach&l=' + encodeURIComponent(row.id)); return; }
-      show('startview'); renderMine();
+      show('startview'); openNew(true); renderMine();
       $('#makemsg').innerHTML = 'This lesson didn\'t finish being made. Write what you want to teach again below, or <button type="button" class="linkbtn" id="drop">delete it</button>.';
       $('#drop').addEventListener('click', async () => { await db.from(T).delete().eq('id', row.id); location.replace('teach.html'); });
       return;
