@@ -20,6 +20,10 @@
   const toast = m => { document.querySelectorAll('.toast').forEach(t => t.remove()); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 4000); };
   const playLink = id => new URL('play.html?l=' + encodeURIComponent(id), location.href).href;
   const LID = new URLSearchParams(location.search).get('l') || '';
+  /* v3.1.100 (NAV-261): Teach lives inside Worldview (courses.js keeps this page loaded in a frame above the bottom bar).
+     Opened on its own, teach.html sends you into Worldview's Teach tab (the script in its <head>). */
+  const EMBED = (() => { try { return window.top !== window && window.top.location.origin === location.origin; } catch (e) { return false; } })();
+  if (EMBED) { document.documentElement.classList.add('embed'); if (!LID) $('#backto').hidden = true; } // the bottom bar is the way back
   let user = null, row = null, L = null, busy = false, undo = null, latest = null, styled = false, hasCourses = false;
 
   /* ---------- talking to Worldview ---------- */
@@ -296,16 +300,23 @@
     thumbsSeen = thumbsSeen || new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { load(e.target); thumbsSeen.unobserve(e.target); } }), {rootMargin: '200px'});
     grid.querySelectorAll('iframe[data-id]').forEach(f => thumbsSeen.observe(f));
   }
-  let mineRows = [];
-  async function renderMine() {
+  let mineRows = [], allRows = [], lastSig = '';
+  async function renderMine(quiet) {
     const {data, error} = await db.from(T).select('id,title,shared,listed,note,updated_at,kind,html').eq('owner_id', user.id).order('updated_at', {ascending: false}).limit(60);
-    const all = (data || []).filter(r => r && r.id);
+    const every = (data || []).filter(r => r && r.id);
+    // NAV-261: hidden projects (note.hidden) leave the gallery and Just started for a closed "Hidden" list. Nothing else changes.
+    const sig = every.map(r => r.id + r.updated_at + (r.note && r.note.hidden ? 'h' : '') + (r.shared ? 's' : '') + r.title).join('|');
+    if (quiet && (error || sig === lastSig)) return; // opened again with nothing new: leave the page as it is
+    lastSig = sig; allRows = every;
+    const hiddenRows = every.filter(r => r.note && r.note.hidden), all = every.filter(r => !(r.note && r.note.hidden));
     const isSlides = r => !!(r.note && r.note.format === 'slides-v1');
     const isEmpty = r => !isSlides(r) && r.kind !== 'experiment' && !(r.note && r.note.brief) && String(r.html || '').length < 2600; // the starter page Studio makes
     mineRows = all.filter(r => !isEmpty(r));
     const empties = all.filter(isEmpty);
-    if (!all.length) { // nothing yet: the New project box is the page
-      $('#h1').textContent = error ? 'Your projects' : 'What do you want to teach?'; openNew(true);
+    renderHidden(hiddenRows);
+    if (!all.length) { // nothing yet (or everything hidden): the New project box is the page
+      mineRows = []; $('#mine').hidden = !hiddenRows.length; $('#minelist').innerHTML = ''; $('#empties').hidden = true;
+      $('#h1').textContent = error || hiddenRows.length ? 'Your projects' : 'What do you want to teach?'; openNew(true);
       return;
     }
     $('#mine').hidden = false;
@@ -326,9 +337,29 @@
     $('#newtile').addEventListener('click', () => { openNew(true); $('#newbox').scrollIntoView({behavior: 'smooth', block: 'start'}); });
     $('#empties').hidden = !empties.length;
     $('#emptiesum').textContent = 'Just started (' + empties.length + ')';
-    $('#emptylist').innerHTML = empties.map(r => `<a class="tc-row" href="studio.html?from=teach&amp;l=${encodeURIComponent(r.id)}"><span class="grow"><b>${esc(r.title)}</b><em>${day(r.updated_at)}</em></span><span aria-hidden="true">›</span></a>`).join('');
+    $('#emptylist').innerHTML = empties.map(r => `<div class="tc-rowwrap"><a class="tc-row" href="studio.html?from=teach&amp;l=${encodeURIComponent(r.id)}"><span class="grow"><b>${esc(r.title)}</b><em>${day(r.updated_at)}</em></span><span aria-hidden="true">›</span></a><button type="button" class="tc-hidebtn" data-hide="${esc(r.id)}" aria-label="Hide ${esc(r.title)}">Hide</button></div>`).join('');
     watchThumbs(); startedCard();
   }
+
+  /* Hide (v3.1.100, NAV-261): put a project out of sight on this page without deleting it. Kept in the lesson's note (note.hidden),
+     so it stays hidden on every device. Published links keep working; Explore and School are unchanged. */
+  function renderHidden(rows) {
+    $('#hiddenbox').hidden = !rows.length;
+    $('#hiddensum').textContent = 'Hidden (' + rows.length + ')';
+    $('#hiddenlist').innerHTML = rows.map(r => `<div class="tc-rowwrap"><span class="tc-row"><span class="grow"><b>${esc(r.title)}</b><em>${r.shared ? 'Published · ' : ''}${day(r.updated_at)}</em></span></span><button type="button" class="tc-hidebtn" data-unhide="${esc(r.id)}" aria-label="Show ${esc(r.title)} again">Show</button></div>`).join('');
+  }
+  async function setHidden(id, on) {
+    const {data: cur} = await db.from(T).select('note').eq('id', id).maybeSingle(); // the latest note, so nothing else in it is lost
+    const note = Object.assign({}, (cur && cur.note) || {}); if (on) note.hidden = true; else delete note.hidden;
+    const {error} = await db.from(T).update({note}).eq('id', id);
+    if (error) { toast('Couldn\'t change that. Try again.'); await renderMine(); return false; }
+    toast(on ? 'Hidden. It\'s under Hidden at the bottom if you want it back.' : 'It\'s back in Your projects.');
+    await renderMine(); return true;
+  }
+  $('#startview').addEventListener('click', e => {
+    const h = e.target.closest('[data-hide]'), u = e.target.closest('[data-unhide]');
+    if (h) { h.disabled = true; setHidden(h.dataset.hide, true); } else if (u) { u.disabled = true; setHidden(u.dataset.unhide, false); }
+  });
 
   /* ⋯ on a project (v3.1.97, NAV-256): share it (publish, copy the link, show it on Explore) or delete it, without opening it. */
   function menuFor(id) {
@@ -345,6 +376,7 @@
       <a href="play.html?l=${encodeURIComponent(r.id)}&amp;preview=1">▶ Try it as a student</a>
       ${!slides && onComputer() ? `<button type="button" data-term="${esc(r.id)}">Open the terminal <span>your AI picks up where it left off</span></button>` : ''}
       <a href="${editHref}">${slides ? 'Edit' : 'Teacher Studio'}</a>
+      <button type="button" data-a="hide">Hide from Your projects <span>out of sight here, not deleted; a published link keeps working</span></button>
       <button type="button" data-a="del" class="danger">Delete</button>
       <p class="tc-msg" id="sheetmsg" role="status"></p>
       <button type="button" data-a="close" class="close">Close</button></div>`;
@@ -359,6 +391,7 @@
       const b = e.target.closest('button[data-a]'); if (!b) return;
       const a = b.dataset.a;
       if (a === 'close') return close();
+      if (a === 'hide') { close(); return setHidden(r.id, true); }
       if (a === 'copy') { try { await navigator.clipboard.writeText(playLink(r.id)); msg('Link copied.', true); } catch (x) { msg(playLink(r.id), true); } return; }
       if (a === 'del') {
         if (!sure) { sure = true; b.textContent = 'Tap again to delete it for good'; return; }
@@ -534,6 +567,9 @@
     $('#studio').href = 'studio.html?from=teach&l=' + encodeURIComponent(row.id);
     show('lessonview'); renderState(); preview(); loadCost();
   }
+  // Worldview tells this page when its Teach tab is opened again: pick up projects made or changed elsewhere, redrawing only when something changed.
+  window.addEventListener('message', e => { if (e.origin === location.origin && e.data === 'wv-teach-shown' && !LID && user && !busy && !$('#startview').hidden) renderMine(true); });
+  if (EMBED) document.querySelectorAll('a[href="./"]').forEach(a => { a.target = '_top'; });
   window.addEventListener('beforeunload', e => { if (busy) { e.preventDefault(); e.returnValue = ''; } });
 
   /* ---------- start ---------- */

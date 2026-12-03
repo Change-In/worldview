@@ -596,12 +596,42 @@ function scrHome() {
   function go(scr) { S.scr = scr; S.sheet = null; render(); view.scrollTop = 0; }
 
   /* ---------------- open / close and the bar ---------------- */
-  function openCourses() { loadPublished(); S.open = true; view.hidden = false; document.body.classList.add('cv-open'); render(); }
+  function openCourses() { closeTeach(); loadPublished(); S.open = true; view.hidden = false; document.body.classList.add('cv-open'); render(); }
   function closeCourses() { if (S.open) setHash(''); hidePeek(); document.body.classList.remove('cv-sheet-open'); S.open = false; S.sheet = null; view.hidden = true; document.body.classList.remove('cv-open'); syncBar(); }
+  /* v3.1.100 (NAV-261): Teach is a layer inside Worldview, above the page and under the bottom bar. teach.html loads once in a
+     frame (early, a few seconds after the app is ready) and stays loaded, so switching tabs is instant and the bar never leaves.
+     Opening it again asks the page to pick up anything new (message wv-teach-shown). */
+  const T = {open: false, frame: null};
+  const teachLayer = document.createElement('div');
+  teachLayer.id = 'wv-teach'; teachLayer.hidden = true; teachLayer.setAttribute('aria-label', 'Teach');
+  document.body.appendChild(teachLayer);
+  function teachFrame(lesson) {
+    const src = 'teach.html' + (lesson ? '?l=' + encodeURIComponent(lesson) : '');
+    if (!T.frame) {
+      T.frame = document.createElement('iframe');
+      T.frame.title = 'Teach'; T.frame.setAttribute('allow', 'microphone; autoplay; fullscreen; clipboard-write');
+      T.frame.addEventListener('load', () => { if (T.open) setHash(teachWhere()); });
+      T.frame.src = src; teachLayer.appendChild(T.frame);
+    } else if (lesson) T.frame.src = src;
+    return T.frame;
+  }
+  const teachWhere = () => { try { const p = T.frame.contentWindow.location, l = new URLSearchParams(p.search).get('l'); return /teach\.html$/.test(p.pathname) && l ? 'teach/' + encodeURIComponent(l) : 'teach'; } catch (e) { return 'teach'; } };
+  function openTeach(lesson) {
+    const fresh = !T.frame; teachFrame(lesson);
+    if (S.open) closeCourses();
+    T.open = true; teachLayer.hidden = false; document.body.classList.add('wv-teach-open');
+    teachLayer.style.setProperty('--wv-bar', (bar.offsetHeight || 64) + 'px');
+    if (!fresh && !lesson) { try { T.frame.contentWindow.postMessage('wv-teach-shown', location.origin); } catch (e) {} }
+    setHash(teachWhere()); syncBar();
+  }
+  // Explore's "Teach something" links open the Teach tab here instead of loading a new page.
+  view.addEventListener('click', e => { const a = e.target.closest('a[href="teach.html"]'); if (!a || e.metaKey || e.ctrlKey) return; e.preventDefault(); openTeach(); });
+  function closeTeach() { if (!T.open) return; T.open = false; teachLayer.hidden = true; document.body.classList.remove('wv-teach-open'); if (/^#teach/.test(location.hash)) setHash(''); syncBar(); }
   let forcedTab = '', forcedAt = 0;
   function syncBar() {
     let active = SCHOOL_ONLY ? 'profile' : 'home';
-    if (S.open) active = S.area;
+    if (T.open) active = 'teach';
+    else if (S.open) active = S.area;
     else if (forcedTab && Date.now() - forcedAt < 800) active = forcedTab;
     bar.querySelectorAll('button').forEach(b => { const on = b.dataset.tabbar === active; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
@@ -616,7 +646,8 @@ function scrHome() {
   bar.addEventListener('click', e => {
     const b = e.target.closest('[data-tabbar]'); if (!b) return;
     const t = b.dataset.tabbar;
-    if (t === 'teach') { location.href = 'teach.html'; return; } // NAV-253: its own page, one tap from anywhere
+    if (t === 'teach') { openTeach(); return; } // NAV-261: inside Worldview, under the bar (was its own page, NAV-253)
+    if (T.open) closeTeach();
     if (t === 'places' || t === 'explore') { S.area = t; S.sheet = null; if (t === 'places') WP().home(); else { S.expanded = null; S.scr = 'home'; } if (S.open) render(); else openCourses(); view.scrollTop = 0; return; }
     jumpDeck(t);
     if (S.open) requestAnimationFrame(() => requestAnimationFrame(closeCourses)); else syncBar();
@@ -763,14 +794,18 @@ function scrHome() {
     if (document.querySelector('#lesson-path-panel.open, #intro-demo.open, dialog[open]')) return true;
     return false;
   }
-  let hashDone = false, modeDone = false;
+  let hashDone = false, modeDone = false, preloadAt = 0;
   function tick() {
     const ok = allowed();
     if (ok && SCHOOL_ONLY && !modeDone) { modeDone = true; if (!/^#(explore|places)/.test(location.hash)) { bar.querySelector('[data-tabbar=places]').click(); } }
-    if (ok && !hashDone) { hashDone = true; const [h, hc, hl] = location.hash.slice(1).split('/').map(x => { try { return decodeURIComponent(x || ''); } catch (e) { return ''; } }); if (h === 'explore' || h === 'places') { bar.querySelector('[data-tabbar=' + h + ']').click(); if (h === 'places' && (hc || hl)) WP().restore(hc, hl); } }
+    if (ok && !hashDone) { hashDone = true; const [h, hc, hl] = location.hash.slice(1).split('/').map(x => { try { return decodeURIComponent(x || ''); } catch (e) { return ''; } }); if (h === 'explore' || h === 'places') { bar.querySelector('[data-tabbar=' + h + ']').click(); if (h === 'places' && (hc || hl)) WP().restore(hc, hl); } else if (h === 'teach') openTeach(hc); }
     const home = document.getElementById('view-home')?.classList.contains('active');
     if (!ok && S.open) closeCourses();
-    const show = ok && (home || S.open) && !blocked();
+    if (!ok && T.open) closeTeach();
+    // NAV-261: Teach loads quietly a few seconds after Worldview is ready, so the first tap on Teach is instant too.
+    if (ok && !T.frame && !SCHOOL_ONLY && !preloadAt) preloadAt = Date.now() + 4000;
+    if (ok && !T.frame && preloadAt && Date.now() > preloadAt && !blocked()) teachFrame();
+    const show = ok && (home || S.open || T.open) && !blocked();
     if (bar.hidden === show) bar.hidden = !show;
     document.body.classList.toggle('wv-tabs', ok && !!home);
     if (show) syncBar();

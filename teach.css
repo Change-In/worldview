@@ -150,3 +150,14 @@ button.tc-way:not(.on):hover { border-color:var(--accent); }
 #descform[data-mode="notes"] .tc-ask { display:flex; flex-direction:column; }
 #descform[data-mode="notes"] #pickbtn { min-height:48px; padding:10px 18px; font-size:15px; background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
 #descform[data-mode="notes"] #what { min-height:72px; }
+
+/* v3.1.100 (NAV-261): Hide. A Just started or Hidden row carries a small Hide / Show button beside it. */
+.tc-rowwrap { display:flex; align-items:stretch; gap:8px; }
+.tc-rowwrap .tc-row { flex:1; min-width:0; }
+.tc-hidebtn { appearance:none; flex:none; min-width:64px; border:1px solid var(--line); border-radius:14px; background:var(--card); color:var(--ink-soft); font:inherit; font-size:14px; font-weight:650; cursor:pointer; padding:0 14px; }
+.tc-hidebtn:hover { border-color:var(--accent); color:var(--ink); }
+.tc-hidebtn[disabled] { opacity:.5; cursor:default; }
+/* Inside Worldview (the Teach tab): no page-level back button on Your projects, room at the bottom. */
+.top .backto[hidden] { display:none; }
+html.embed body { padding-top:0; }
+html.embed .tc { padding-bottom:24px; }

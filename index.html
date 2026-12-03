@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <script>/* The old GitHub Pages address sends everyone to Worldview's real address (Cloudflare), keeping the page and its ?l= etc. */if(location.hostname==="change-in.github.io")location.replace("https://worldview.cristianjperezb.workers.dev"+location.pathname.replace(/^\/worldview/,"")+location.search+location.hash);</script>
+<script>/* v3.1.101 (NAV-261): Teach runs inside Worldview in a frame. If a link in it leads back to Worldview itself, open Worldview in the whole window, never inside the frame. */try{var t=window.top;if(t!==window&&t.location.origin===location.origin){var same=t.location.pathname===location.pathname&&t.location.search===location.search;t.location.replace(location.href);if(same)t.location.reload();}}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
 <title>Worldview</title>
@@ -33,7 +34,7 @@ catch (error) { document.documentElement.dataset.theme = "system"; }
 <link rel="stylesheet" href="lesson-entry-popup.css?v=2.1.38">
 <script src="lesson-entry-popup.js?v=2.1.71"></script>
 <link rel="stylesheet" href="lesson-folders.css?v=2.1.77">
-<link rel="stylesheet" href="courses.css?v=3.1.95">
+<link rel="stylesheet" href="courses.css?v=3.1.101">
 <link rel="stylesheet" href="places.css?v=3.1.98">
 <link rel="stylesheet" href="boot-splash.css?v=3.1.22">
 <link rel="stylesheet" href="map-tools.css?v=3.1.21">
@@ -2238,7 +2239,7 @@ catch (error) { document.documentElement.dataset.theme = "system"; }
 "use strict";
 
 /* ================= state ================= */
-const BUILD = "v3.1.100 · Dec 3";
+const BUILD = "v3.1.101 · Dec 3";
 
 // one card per version in the "What's New" page — newest first. Add an entry
 // here whenever BUILD changes so the app can always explain itself.
@@ -2246,6 +2247,7 @@ const SOURCES_PLACEHOLDER = true;
 const SOURCES_PLACEHOLDER_MESSAGE = "Sources is a placeholder and isn’t available yet.";
 
 const VERSIONS = [
+  {tag:"v3.1.101",date:"Dec 3",changes:["Teach opens inside Worldview now: the bottom bar stays, and going back and forth is instant (no reload).","Hide a project: ⋯ › Hide from Your projects, or Hide beside anything in Just started. Hidden ones sit under Hidden at the bottom, with Show to bring them back. Nothing is deleted, and published links keep working."]},
   {tag:"v3.1.100",date:"Dec 3",changes:["New project is one way now: answer a few questions and your AI builds it in a terminal on your computer. The four ways are gone.","The terminal now gets your answers as its first message, so you don't have to type your plan again.","Have a PDF or notes? Drag the file into the terminal and ask your AI to build from it."]},
   {tag:"v3.1.99",date:"Dec 2",changes:["New project offers four ways to start, each asking only for what it needs: Build it with code, From my slides, From my notes or photos, Describe it.","From my slides: choose a PDF and Worldview turns it into a lesson. From my notes or photos: upload them, words optional."]},
   {tag:"v3.1.98",date:"Dec 2",changes:["Build it with code stays in Teach: answer a few questions (name, who it's for, what they should be able to do, your idea), then your AI starts in a terminal on your computer already knowing your answers. No trip to Teacher Studio.","On a phone it is saved, with a card showing your idea, ready to build on your computer.","On a computer, Edit on a code project opens the terminal again. Teacher Studio is under ⋯.","Explore: lessons people made now show the lesson itself on their card, not a plain ▶."]},
@@ -16612,7 +16614,7 @@ window.addEventListener("blur", () => {
 <script src="places-classes.js?v=3.1.94"></script>
 <script src="lesson-publish.js?v=3.1.72"></script>
 <script src="places.js?v=3.1.94"></script>
-<script src="courses.js?v=3.1.98"></script>
+<script src="courses.js?v=3.1.101"></script>
 <!-- NAV-157: lesson map tools; NAV-156: lift the loading screen when Home is ready. -->
 <script src="map-tools.js?v=3.1.21"></script>
 <script src="boot-splash.js?v=3.1.22"></script>

@@ -390,3 +390,11 @@ html[data-app-mode=school] #wv-tabbar button[data-tabbar=home], html[data-app-mo
 html[data-app-mode=school] #wv-tabbar button[data-tabbar=profile] { display:grid; }
 html[data-app-mode=school] .wv-tabbar-in { grid-template-columns:repeat(3,1fr); }
 html[data-app-mode=school] .wv-tabbar-in { grid-template-columns:repeat(2,1fr); max-width:320px; }
+
+/* v3.1.100 (NAV-261): Teach inside Worldview. The Teach page stays loaded in this frame, between the top of the screen and the bottom bar. */
+#wv-teach { position:fixed; left:0; right:0; top:0; bottom:var(--wv-bar, calc(64px + env(safe-area-inset-bottom))); z-index:205; background:var(--paper); padding-top:env(safe-area-inset-top); box-sizing:border-box; }
+#wv-teach[hidden] { display:none; }
+#wv-teach iframe { display:block; width:100%; height:100%; border:0; background:var(--paper); }
+body.wv-teach-open { overflow:hidden; }
+body.wv-teach-open #theme-toggle { display:none; }
+body.wv-teach-open #home-header .home-header-left { display:none; }

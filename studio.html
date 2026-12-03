@@ -509,8 +509,9 @@ ${RULES}`;
   /* Back goes to the School tab on the same class and lesson (#places/<class>/<lesson>), or to Explore when Studio was opened from there. */
   let BACKCLS = '';
   function setBackLink() {
-    let fr = 'explore'; try { fr = sessionStorage.getItem('wv-studio-from') === 'places' ? 'places' : 'explore'; } catch (x) {}
+    let fr = 'explore'; try { const f = sessionStorage.getItem('wv-studio-from'); fr = f === 'places' || f === 'teach' ? f : 'explore'; } catch (x) {}
     const b = $('#backto'), m = document.querySelector('.top .mark');
+    if (fr === 'teach') { b.href = 'teach.html'; b.setAttribute('aria-label', 'Back to Teach'); return; } // v3.1.101 (NAV-261): back to Teach (inside Worldview)
     if (fr !== 'places') { b.href = './#explore'; b.setAttribute('aria-label', 'Back to Explore'); return; }
     const c = cur ? classOf(cur) : (BACKCLS && WC ? WC.get(BACKCLS) : null), lid = cur && cur.kind !== 'experiment' ? cur.id : '';
     const href = './#places' + (c || lid ? '/' + encodeURIComponent(c ? c.id : '-') : '') + (lid ? '/' + encodeURIComponent(lid) : '');

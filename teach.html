@@ -2,12 +2,15 @@
 <html lang="en">
 <head>
 <script>/* The old GitHub Pages address sends everyone to Worldview's real address (Cloudflare), keeping the page and its ?l= etc. */if(location.hostname==="change-in.github.io")location.replace("https://worldview.cristianjperezb.workers.dev"+location.pathname.replace(/^\/worldview/,"")+location.search+location.hash);</script>
+<script>/* v3.1.100 (NAV-261): Teach lives inside Worldview, under the bottom bar. Opened on its own (a link, Back from the slides page),
+   this page sends you to Worldview's Teach tab, which loads it in a frame. ?solo=1 keeps it on its own. */
+(function(){try{if(window.top!==window||/[?&]solo=1/.test(location.search))return;var l=new URLSearchParams(location.search).get('l');location.replace('./#teach'+(l?'/'+encodeURIComponent(l):''));}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Teach · Worldview</title>
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="teacher.css?v=3.1.39">
-<link rel="stylesheet" href="teach.css?v=3.1.100">
+<link rel="stylesheet" href="teach.css?v=3.1.101">
 </head>
 <body>
 <!-- NAV-253, NAV-254, LES-384, BUS-104 (v3.1.95): one Teach page for anyone signed in.
@@ -61,6 +64,8 @@
     <div class="tc-started" id="started" role="status" hidden></div>
     <section class="tc-mine" id="mine" hidden><div class="tc-grid2" id="minelist"></div>
       <details class="tc-empties" id="empties" hidden><summary id="emptiesum">Just started</summary><div id="emptylist"></div></details>
+      <!-- v3.1.100 (NAV-261): projects you hid, each with Show. -->
+      <details class="tc-empties" id="hiddenbox" hidden><summary id="hiddensum">Hidden</summary><div id="hiddenlist"></div></details>
     </section>
   </section>
 
@@ -100,6 +105,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="places-classes.js?v=3.1.94"></script>
 <script src="lesson-publish.js?v=3.1.72"></script>
-<script src="teach.js?v=3.1.100"></script>
+<script src="teach.js?v=3.1.101"></script>
 </body>
 </html>
