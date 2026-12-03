@@ -2239,7 +2239,7 @@ catch (error) { document.documentElement.dataset.theme = "system"; }
 "use strict";
 
 /* ================= state ================= */
-const BUILD = "v3.1.101 · Dec 3";
+const BUILD = "v3.1.102 · Dec 3";
 
 // one card per version in the "What's New" page — newest first. Add an entry
 // here whenever BUILD changes so the app can always explain itself.
@@ -2247,6 +2247,7 @@ const SOURCES_PLACEHOLDER = true;
 const SOURCES_PLACEHOLDER_MESSAGE = "Sources is a placeholder and isn’t available yet.";
 
 const VERSIONS = [
+  {tag:"v3.1.102",date:"Dec 3",changes:["New project asks nothing in Worldview anymore: on your computer, tap New project and the terminal opens. Your AI asks about the lesson there, one question at a time, like a conversation.","The project takes its real name once your AI gives the lesson a title."]},
   {tag:"v3.1.101",date:"Dec 3",changes:["Teach opens inside Worldview now: the bottom bar stays, and going back and forth is instant (no reload).","Hide a project: ⋯ › Hide from Your projects, or Hide beside anything in Just started. Hidden ones sit under Hidden at the bottom, with Show to bring them back. Nothing is deleted, and published links keep working."]},
   {tag:"v3.1.100",date:"Dec 3",changes:["New project is one way now: answer a few questions and your AI builds it in a terminal on your computer. The four ways are gone.","The terminal now gets your answers as its first message, so you don't have to type your plan again.","Have a PDF or notes? Drag the file into the terminal and ask your AI to build from it."]},
   {tag:"v3.1.99",date:"Dec 2",changes:["New project offers four ways to start, each asking only for what it needs: Build it with code, From my slides, From my notes or photos, Describe it.","From my slides: choose a PDF and Worldview turns it into a lesson. From my notes or photos: upload them, words optional."]},

@@ -209,7 +209,7 @@
   const KIT = 'http://localhost:8195';
   const onComputer = () => { try { return matchMedia('(pointer: fine)').matches && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); } catch (e) { return false; } };
   /* v3.1.100 (NAV-260): New project is only this form (the four ways of v3.1.99 are gone). A PDF or notes go to the AI in the terminal. */
-  if (!onComputer()) $('#cgo').textContent = 'Create it', $('#cnote').textContent = 'On a phone it is saved here. Open Teach on your computer (with Worldview Lessons running) and tap Edit: your AI starts in a terminal and gets your answers as its first message.', $('#cfiles').textContent = 'Have a PDF, slides or notes? On the computer, drag the file into the terminal window and ask your AI to build from it.';
+  if (!onComputer()) $('#cgo').hidden = true, $('#cnote').textContent = 'New projects start on your computer: open Teach there (with Worldview Lessons running) and tap New project.', $('#cfiles').textContent = 'Have a PDF, slides or notes? On the computer, drag the file into the terminal window and ask your AI to build from it.';
   // Open the Worldview Lessons window for a project. Call it straight from a tap, or the browser blocks the window.
   function openTerminal(id, win) {
     const url = KIT + '/edit?w=' + encodeURIComponent(id), left = Math.max(0, (screen.availWidth || 1200) - 500);
@@ -221,7 +221,7 @@
   const starterFor = (t, b) => {
     const e = s => esc(s).replace(/--/g, '-');
     // NAV-260: the plan as one line of JSON (no < > & or - left in it), which the terminal's start-up script (welcome.ps1) sends to the AI as the first message.
-    const plan = JSON.stringify({title: t, who: b.who, goal: b.goal, idea: b.idea}).replace(/[<>&-]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+    const plan = JSON.stringify(b.interview ? {title: t, interview: true} : {title: t, who: b.who, goal: b.goal, idea: b.idea}).replace(/[<>&-]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
     return `<!-- WORLDVIEW-STARTER: replace this whole page with the lesson. -->
 <!-- WORLDVIEW-PLAN ${plan} -->
 <!doctype html>
@@ -252,15 +252,16 @@
   let started = null;
   $('#codeform').addEventListener('submit', async e => {
     e.preventDefault();
-    const t = $('#cname').value.trim().replace(/[<>`"\\]/g, '').slice(0, 90); if (!t) return $('#cname').focus();
-    const brief = {who: $('#cwho').value.trim(), goal: $('#cgoal').value.trim(), idea: $('#cidea').value.trim(), at: new Date().toISOString()};
-    const comp = onComputer(), win = comp ? window.open('', '_blank', 'popup=yes,width=480,height=680,left=' + Math.max(0, (screen.availWidth || 1200) - 500) + ',top=60') : null;
+    // v3.1.102 (NAV-262): no questions; the AI interviews the teacher in the terminal (welcome.ps1 sees interview: true). The name follows the page's <title> later.
+    if (!onComputer()) return;
+    const t = 'New project', brief = {interview: true, at: new Date().toISOString()};
+    const comp = true, win = comp ? window.open('', '_blank', 'popup=yes,width=480,height=680,left=' + Math.max(0, (screen.availWidth || 1200) - 500) + ',top=60') : null;
     $('#cgo').disabled = true; $('#cmsg').className = 'tc-msg ok'; $('#cmsg').textContent = 'Making it…';
     const {data, error} = await db.from(T).insert({title: t, html: starterFor(t, brief), note: {brief, made: 'code'}}).select('id').single();
     $('#cgo').disabled = false;
     if (error || !data) { if (win) win.close(); $('#cmsg').className = 'tc-msg'; $('#cmsg').textContent = /lesson_limit/.test(error && error.message || '') ? 'You have 50 lessons. Delete one first.' : 'Couldn\'t make it. Check the internet connection and try again.'; return; }
     if (comp) openTerminal(data.id, win);
-    $('#codeform').reset(); $('#cmsg').textContent = ''; openNew(false);
+    $('#cmsg').textContent = ''; openNew(false);
     started = {id: data.id, title: t, comp};
     await renderMine();
     scrollTo({top: 0, behavior: 'smooth'});
@@ -270,8 +271,8 @@
     if (!started) { box.hidden = true; return; }
     box.hidden = false;
     box.innerHTML = started.comp
-      ? `<b>${esc(started.title)} is ready.</b><span>A small Worldview Lessons window opened, then your AI starts in a terminal. Type your ideas there. Nothing opened? Start Worldview Lessons from your Desktop, then tap Open the terminal.</span><div class="row"><button type="button" class="btn small" data-term="${esc(started.id)}">Open the terminal</button><button type="button" class="linkbtn" data-hide="1">OK</button></div>`
-      : `<b>${esc(started.title)} is saved.</b><span>Building happens on your computer: open Teach there and tap Edit on it. Your AI starts already knowing your answers.</span><div class="row"><button type="button" class="linkbtn" data-hide="1">OK</button></div>`;
+      ? `<b>Your new project is ready.</b><span>A small Worldview Lessons window opened, then your AI starts in a terminal and asks what you want to make. Nothing opened? Start Worldview Lessons from your Desktop, then tap Open the terminal.</span><div class="row"><button type="button" class="btn small" data-term="${esc(started.id)}">Open the terminal</button><button type="button" class="linkbtn" data-hide="1">OK</button></div>`
+      : `<b>${esc(started.title)} is saved.</b><span>Building happens on your computer: open Teach there and tap Edit on it.</span><div class="row"><button type="button" class="linkbtn" data-hide="1">OK</button></div>`;
   }
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-term]'); if (t) { e.preventDefault(); openTerminal(t.dataset.term); return; }
@@ -301,6 +302,16 @@
     grid.querySelectorAll('iframe[data-id]').forEach(f => thumbsSeen.observe(f));
   }
   let mineRows = [], allRows = [], lastSig = '';
+  /* NAV-262: a project started with no questions is called "New project" until the AI gives the page a real <title>; then Teach takes that name. */
+  function nameFromPage(rows) {
+    rows.forEach(r => {
+      if (r.title !== 'New project' || /WORLDVIEW-STARTER/.test(r.html || '')) return;
+      const m = String(r.html || '').match(/<title[^>]*>([^<]{2,120})<\/title>/i); if (!m) return;
+      const t = m[1].replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').trim().slice(0, 90);
+      if (!t || t === 'New project') return;
+      r.title = t; db.from(T).update({title: t}).eq('id', r.id).then(() => {}, () => {});
+    });
+  }
   async function renderMine(quiet) {
     const {data, error} = await db.from(T).select('id,title,shared,listed,note,updated_at,kind,html').eq('owner_id', user.id).order('updated_at', {ascending: false}).limit(60);
     const every = (data || []).filter(r => r && r.id);
@@ -312,6 +323,7 @@
     const isSlides = r => !!(r.note && r.note.format === 'slides-v1');
     const isEmpty = r => !isSlides(r) && r.kind !== 'experiment' && !(r.note && r.note.brief) && String(r.html || '').length < 2600; // the starter page Studio makes
     mineRows = all.filter(r => !isEmpty(r));
+    nameFromPage(mineRows);
     const empties = all.filter(isEmpty);
     renderHidden(hiddenRows);
     if (!all.length) { // nothing yet (or everything hidden): the New project box is the page
@@ -334,7 +346,8 @@
       </article>`;
     }).join('');
     $('#minelist').insertAdjacentHTML('afterbegin', '<article class="tc-proj"><button type="button" class="tc-thumb tc-newtile" id="newtile"><span class="plus" aria-hidden="true">+</span><b>New project</b></button></article>');
-    $('#newtile').addEventListener('click', () => { openNew(true); $('#newbox').scrollIntoView({behavior: 'smooth', block: 'start'}); });
+    // On a computer the tile starts the project straight away (the window has to open from this tap); on a phone it explains where projects start.
+    $('#newtile').addEventListener('click', () => { if (onComputer()) return $('#codeform').requestSubmit(); openNew(true); $('#newbox').scrollIntoView({behavior: 'smooth', block: 'start'}); });
     $('#empties').hidden = !empties.length;
     $('#emptiesum').textContent = 'Just started (' + empties.length + ')';
     $('#emptylist').innerHTML = empties.map(r => `<div class="tc-rowwrap"><a class="tc-row" href="studio.html?from=teach&amp;l=${encodeURIComponent(r.id)}"><span class="grow"><b>${esc(r.title)}</b><em>${day(r.updated_at)}</em></span><span aria-hidden="true">›</span></a><button type="button" class="tc-hidebtn" data-hide="${esc(r.id)}" aria-label="Hide ${esc(r.title)}">Hide</button></div>`).join('');

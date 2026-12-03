@@ -10,7 +10,7 @@
 <title>Teach · Worldview</title>
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="teacher.css?v=3.1.39">
-<link rel="stylesheet" href="teach.css?v=3.1.101">
+<link rel="stylesheet" href="teach.css?v=3.1.102">
 </head>
 <body>
 <!-- NAV-253, NAV-254, LES-384, BUS-104 (v3.1.95): one Teach page for anyone signed in.
@@ -35,14 +35,12 @@
     <div class="tc-newbox" id="newbox" hidden>
     <!-- v3.1.100 (NAV-260): one way to start, the terminal. The four ways (NAV-259) are gone; a PDF or notes go to the AI in the terminal. -->
     <!-- v3.1.98 (NAV-257): Build it with code asks a few questions here, makes the project, and opens the terminal on this computer. No trip to Teacher Studio. -->
+    <!-- v3.1.102 (NAV-262): no questions here. One tap makes the project and opens the terminal; the AI asks about it there, as a conversation. -->
     <form class="tc-codeform" id="codeform" autocomplete="off">
-      <label>What's it called?<input id="cname" maxlength="90" required placeholder="For example: The Space Race"></label>
-      <label>Who is it for?<input id="cwho" maxlength="300" placeholder="For example: first-year university students"></label>
-      <label>What should they be able to do or explain afterwards?<textarea id="cgoal" rows="2" maxlength="1500" placeholder="For example: explain why the Moon landing mattered in the Cold War"></textarea></label>
-      <label>Your idea: what should it look and feel like?<textarea id="cidea" rows="3" maxlength="1500" placeholder="For example: a timeline you drag through, with a voice that asks what you'd have decided"></textarea></label>
-      <div class="row"><button type="submit" class="btn tc-go" id="cgo">Create it and open the terminal</button></div>
+      <p><b>Your AI asks you about it in the terminal.</b> Who it's for, what they should be able to do afterwards, how it should look and feel: just talk it through there.</p>
+      <div class="row"><button type="submit" class="btn tc-go" id="cgo">Start a new project</button></div>
       <p class="tc-msg" id="cmsg" role="status"></p>
-      <p class="muted small" id="cnote">Your AI (Claude Code or Codex) starts in a terminal on this computer and gets your answers as its first message. Worldview Lessons needs to be running.</p>
+      <p class="muted small" id="cnote">Claude Code or Codex starts in a terminal on this computer. Worldview Lessons needs to be running.</p>
       <p class="muted small" id="cfiles">Have a PDF, slides or notes? Drag the file into the terminal window and ask your AI to build from it.</p>
     </form>
     <!-- Retired from New project in v3.1.100 (NAV-260). Kept hidden only because teach.js still binds these controls (make()). -->
@@ -105,6 +103,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="places-classes.js?v=3.1.94"></script>
 <script src="lesson-publish.js?v=3.1.72"></script>
-<script src="teach.js?v=3.1.101"></script>
+<script src="teach.js?v=3.1.102"></script>
 </body>
 </html>
