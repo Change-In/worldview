@@ -615,7 +615,7 @@ function scrHome() {
     } else if (lesson) T.frame.src = src;
     return T.frame;
   }
-  const teachWhere = () => { try { const p = T.frame.contentWindow.location, l = new URLSearchParams(p.search).get('l'); return /teach\.html$/.test(p.pathname) && l ? 'teach/' + encodeURIComponent(l) : 'teach'; } catch (e) { return 'teach'; } };
+  const teachWhere = () => { try { const p = T.frame.contentWindow.location, l = new URLSearchParams(p.search).get('l'); return /\/teach(\.html)?$/.test(p.pathname) && l ? 'teach/' + encodeURIComponent(l) : 'teach'; } catch (e) { return 'teach'; } };
   function openTeach(lesson) {
     const fresh = !T.frame; teachFrame(lesson);
     if (S.open) closeCourses();
