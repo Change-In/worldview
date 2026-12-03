@@ -7,7 +7,7 @@
 <title>Teach · Worldview</title>
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="teacher.css?v=3.1.39">
-<link rel="stylesheet" href="teach.css?v=3.1.99">
+<link rel="stylesheet" href="teach.css?v=3.1.100">
 </head>
 <body>
 <!-- NAV-253, NAV-254, LES-384, BUS-104 (v3.1.95): one Teach page for anyone signed in.
@@ -30,18 +30,7 @@
       <button type="button" class="linkbtn tc-new" id="newbtn" aria-expanded="false" aria-controls="newbox" hidden>Close</button>
     </div>
     <div class="tc-newbox" id="newbox" hidden>
-    <div class="tc-newways" role="tablist" aria-label="How to make it">
-      <!-- v3.1.99 (NAV-259): four ways to start, each asking only for what it needs. -->
-      <button type="button" role="tab" class="tc-way on" data-way="code" aria-selected="true" aria-controls="codeform"><b>Build it with code</b><span>Your own AI writes it from scratch in a terminal on your computer.</span></button>
-      <button type="button" role="tab" class="tc-way" data-way="slides" aria-selected="false" aria-controls="slidesform"><b>From my slides</b><span>Upload a PDF. Worldview turns it into a lesson.</span></button>
-      <button type="button" role="tab" class="tc-way" data-way="notes" aria-selected="false" aria-controls="descform"><b>From my notes or photos</b><span>Upload notes or photos of them. Worldview writes the lesson.</span></button>
-      <button type="button" role="tab" class="tc-way" data-way="desc" aria-selected="false" aria-controls="descform"><b>Describe it</b><span>Say what you want to teach in a sentence or two.</span></button>
-    </div>
-    <div class="tc-slidesform" id="slidesform" hidden>
-      <p>Worldview reads each slide and drafts what to say, the goals and the questions at the end. You check everything before students see it.</p>
-      <div class="row"><a class="btn tc-go" href="slides.html?from=teach">Choose your slides (PDF)</a></div>
-      <p class="muted small">Exported from PowerPoint, Keynote or Google Slides as a PDF.</p>
-    </div>
+    <!-- v3.1.100 (NAV-260): one way to start, the terminal. The four ways (NAV-259) are gone; a PDF or notes go to the AI in the terminal. -->
     <!-- v3.1.98 (NAV-257): Build it with code asks a few questions here, makes the project, and opens the terminal on this computer. No trip to Teacher Studio. -->
     <form class="tc-codeform" id="codeform" autocomplete="off">
       <label>What's it called?<input id="cname" maxlength="90" required placeholder="For example: The Space Race"></label>
@@ -50,8 +39,10 @@
       <label>Your idea: what should it look and feel like?<textarea id="cidea" rows="3" maxlength="1500" placeholder="For example: a timeline you drag through, with a voice that asks what you'd have decided"></textarea></label>
       <div class="row"><button type="submit" class="btn tc-go" id="cgo">Create it and open the terminal</button></div>
       <p class="tc-msg" id="cmsg" role="status"></p>
-      <p class="muted small" id="cnote">Your AI (Claude Code or Codex) starts in a terminal on this computer, already knowing your answers. Worldview Lessons needs to be running.</p>
+      <p class="muted small" id="cnote">Your AI (Claude Code or Codex) starts in a terminal on this computer and gets your answers as its first message. Worldview Lessons needs to be running.</p>
+      <p class="muted small" id="cfiles">Have a PDF, slides or notes? Drag the file into the terminal window and ask your AI to build from it.</p>
     </form>
+    <!-- Retired from New project in v3.1.100 (NAV-260). Kept hidden only because teach.js still binds these controls (make()). -->
     <div id="descform" hidden>
     <div class="tc-ask">
       <textarea id="what" rows="5" maxlength="20000" placeholder="For example: how compound interest works, for first-year students. Ten minutes, with one worked example." aria-label="What you want to teach"></textarea>
@@ -109,6 +100,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="places-classes.js?v=3.1.94"></script>
 <script src="lesson-publish.js?v=3.1.72"></script>
-<script src="teach.js?v=3.1.99"></script>
+<script src="teach.js?v=3.1.100"></script>
 </body>
 </html>

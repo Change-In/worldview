@@ -204,18 +204,8 @@
      On a phone there is no terminal: the project is saved and waits for the computer. */
   const KIT = 'http://localhost:8195';
   const onComputer = () => { try { return matchMedia('(pointer: fine)').matches && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); } catch (e) { return false; } };
-  /* v3.1.99 (NAV-259): four ways to start. Code: the questions and the terminal. Slides: the PDF goes to the slides page.
-     Notes or photos: upload them, words optional. Describe it: words (or talk). Notes and Describe share the same box and make(). */
-  const PLACEHOLDER = {"notes":"Anything to add? For example: who it is for, how long it should take, what to leave out.","desc":"For example: how compound interest works, for first-year students. Ten minutes, with one worked example."};
-  const way = w => {
-    document.querySelectorAll('.tc-way[data-way]').forEach(b => { const on = b.dataset.way === w; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
-    $('#codeform').hidden = w !== 'code'; $('#slidesform').hidden = w !== 'slides'; $('#descform').hidden = !(w === 'notes' || w === 'desc');
-    $('#descform').dataset.mode = w;
-    if (PLACEHOLDER[w]) $('#what').placeholder = PLACEHOLDER[w];
-    $('#what').setAttribute('aria-label', w === 'notes' ? 'Anything to add' : 'What you want to teach');
-  };
-  document.querySelectorAll('.tc-way[data-way]').forEach(b => b.addEventListener('click', () => way(b.dataset.way)));
-  if (!onComputer()) $('#cgo').textContent = 'Create it', $('#cnote').textContent = 'On a phone it is saved here. Open Teach on your computer (with Worldview Lessons running) and tap Edit: your AI starts in a terminal, already knowing your answers.';
+  /* v3.1.100 (NAV-260): New project is only this form (the four ways of v3.1.99 are gone). A PDF or notes go to the AI in the terminal. */
+  if (!onComputer()) $('#cgo').textContent = 'Create it', $('#cnote').textContent = 'On a phone it is saved here. Open Teach on your computer (with Worldview Lessons running) and tap Edit: your AI starts in a terminal and gets your answers as its first message.', $('#cfiles').textContent = 'Have a PDF, slides or notes? On the computer, drag the file into the terminal window and ask your AI to build from it.';
   // Open the Worldview Lessons window for a project. Call it straight from a tap, or the browser blocks the window.
   function openTerminal(id, win) {
     const url = KIT + '/edit?w=' + encodeURIComponent(id), left = Math.max(0, (screen.availWidth || 1200) - 500);
@@ -226,8 +216,10 @@
   }
   const starterFor = (t, b) => {
     const e = s => esc(s).replace(/--/g, '-');
+    // NAV-260: the plan as one line of JSON (no < > & or - left in it), which the terminal's start-up script (welcome.ps1) sends to the AI as the first message.
+    const plan = JSON.stringify({title: t, who: b.who, goal: b.goal, idea: b.idea}).replace(/[<>&-]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
     return `<!-- WORLDVIEW-STARTER: replace this whole page with the lesson. -->
-<!-- The teacher's plan (also in LESSON-NOTES.md). Who it's for: ${e(b.who)}. Afterwards they can: ${e(b.goal)}. The idea: ${e(b.idea)} -->
+<!-- WORLDVIEW-PLAN ${plan} -->
 <!doctype html>
 <html lang="en">
 <head>
